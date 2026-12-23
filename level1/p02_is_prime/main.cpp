@@ -1,21 +1,20 @@
-#include <stdio.h>
-#include<bits/stdc++.h>
-using namespace std;
+#include <iostream>
+
 int main() {
-    while(true){
-    int n;bool c=0;
-    cin>>n;
-	if(n==1){
-		cout<<"NO"<<endl;
-		continue;
-	}
-    for(int i=2;i<=sqrt(n);i++){
-        if(n%i==0){
-            c=1;
+    int n;
+    while (std::cin >> n) {
+        if (n < 2) {
+            std::cout << "NO" << '\n';
+            continue;
         }
-    }
-    if(!c) cout<<"YES"<<endl;
-	else cout<<"NO"<<endl;
+        bool isPrime = true;
+        for (int i = 2; i <= n / i; i++) {
+            if (n % i == 0) {
+                isPrime = false;
+                break;
+            }
+        }
+        std::cout << (isPrime ? "YES" : "NO") << '\n';
     }
     return 0;
 }

@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include <string.h>
+#include <limits.h>
 
 #define MAX_ITEMS 100
 #define MODEL_LEN 32
@@ -33,8 +34,16 @@ void loadStock(const char *fileName) {
         return;
     }
     itemCount = 0;
+    char model[MODEL_LEN];
+    long long quantity;
     while (itemCount < MAX_ITEMS &&
-           fscanf(fp, "%31s %d", items[itemCount].model, &items[itemCount].quantity) == 2) {
+           fscanf(fp, "%31s %lld", model, &quantity) == 2) {
+        if (quantity < 0 || quantity > INT_MAX) {
+            printf("库存文件中 %s 的数量无效，已跳过。\n", model);
+            continue;
+        }
+        strcpy(items[itemCount].model, model);
+        items[itemCount].quantity = (int)quantity;
         itemCount++;
     }
     fclose(fp);
@@ -58,12 +67,12 @@ void showItems() {
         return;
     }
     printf("序号\t型号\t数量\n");
-    int total = 0;
+    long long total = 0;
     for (int i = 0; i < itemCount; i++) {
         printf("%d\t%s\t%d\n", i + 1, items[i].model, items[i].quantity);
         total += items[i].quantity;
     }
-    printf("共 %d 种货物，总数量：%d\n", itemCount, total);
+    printf("共 %d 种货物，总数量：%lld\n", itemCount, total);
 }
 
 void clearInput() {
@@ -74,33 +83,36 @@ void clearInput() {
 
 void stockIn() {
     char model[MODEL_LEN];
-    int quantity;
+    long long quantity;
     printf("请输入入库型号和数量（例如 A-1001 10）：");
-    if (scanf("%31s %d", model, &quantity) != 2 || quantity <= 0) {
+    if (scanf("%31s %lld", model, &quantity) != 2 || quantity <= 0 || quantity > INT_MAX) {
         printf("输入无效。\n");
         clearInput();
         return;
     }
     int index = findItem(model);
-    if (index == -1) {
-        if (itemCount >= MAX_ITEMS) {
-            printf("库存已满，无法新增货物。\n");
-            return;
-        }
-        index = itemCount;
-        itemCount++;
-        strcpy(items[index].model, model);
-        items[index].quantity = 0;
+    if (index == -1 && itemCount >= MAX_ITEMS) {
+        printf("库存已满，无法新增货物。\n");
+        return;
     }
-    items[index].quantity += quantity;
+    int current = (index == -1) ? 0 : items[index].quantity;
+    if (current > INT_MAX - (int)quantity) {
+        printf("入库失败，%s 的数量将超出上限（最多 %d）。\n", model, INT_MAX);
+        return;
+    }
+    if (index == -1) {
+        index = itemCount++;
+        strcpy(items[index].model, model);
+    }
+    items[index].quantity = current + (int)quantity;
     printf("入库成功，%s 当前数量：%d\n", items[index].model, items[index].quantity);
 }
 
 void stockOut() {
     char model[MODEL_LEN];
-    int quantity;
+    long long quantity;
     printf("请输入出库型号和数量（例如 A-1001 3）：");
-    if (scanf("%31s %d", model, &quantity) != 2 || quantity <= 0) {
+    if (scanf("%31s %lld", model, &quantity) != 2 || quantity <= 0 || quantity > INT_MAX) {
         printf("输入无效。\n");
         clearInput();
         return;
